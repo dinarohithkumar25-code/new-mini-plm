@@ -4,21 +4,37 @@ import { authApi } from '../services/api';
 const AuthContext = createContext();
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
   const [token, setToken] = useState(localStorage.getItem('mini_plm_token'));
+  const [user, setUser] = useState(() => {
+    try {
+      const savedUser = localStorage.getItem('mini_plm_user');
+      return savedUser ? JSON.parse(savedUser) : null;
+    } catch (e) {
+      return null;
+    }
+  });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (token) {
       authApi.getProfile()
         .then(res => {
-          setUser(res.user);
+          if (res && res.user) {
+            setUser(res.user);
+            localStorage.setItem('mini_plm_user', JSON.stringify(res.user));
+          }
         })
         .catch(err => {
-          console.error('Session restore failed:', err);
-          // Fallback to local demo session if serverless API returns error
-          if (token === 'demo_token' || token === 'bypassed_admin_token') {
-            setUser({
+          console.warn('Session profile sync failed, using stored local session:', err);
+          const savedUser = localStorage.getItem('mini_plm_user');
+          if (savedUser) {
+            try {
+              setUser(JSON.parse(savedUser));
+            } catch (e) {
+              // ignore parse error
+            }
+          } else if (token === 'demo_token' || token === 'bypassed_admin_token') {
+            const defaultAdmin = {
               id: 1,
               username: 'admin',
               email: 'admin@miniplm.com',
@@ -27,9 +43,9 @@ export function AuthProvider({ children }) {
               role_id: 1,
               role_name: 'Admin',
               department: 'IT Administration'
-            });
-          } else {
-            logout();
+            };
+            setUser(defaultAdmin);
+            localStorage.setItem('mini_plm_user', JSON.stringify(defaultAdmin));
           }
         })
         .finally(() => setLoading(false));
@@ -42,22 +58,24 @@ export function AuthProvider({ children }) {
     try {
       const res = await authApi.login({ username, password });
       localStorage.setItem('mini_plm_token', res.token);
+      localStorage.setItem('mini_plm_user', JSON.stringify(res.user));
       setToken(res.token);
       setUser(res.user);
       return res.user;
     } catch (err) {
-      // Resilient fallback demo user login
+      // Resilient fallback demo user login for Vercel & static deployments
       const demoUser = {
-        id: 1,
+        id: username === 'manager_sarah' ? 2 : username === 'eng_john' ? 3 : username === 'viewer_tom' ? 4 : 1,
         username: username || 'admin',
         email: `${username || 'admin'}@miniplm.com`,
-        first_name: username === 'manager_sarah' ? 'Sarah' : username === 'eng_john' ? 'John' : 'Admin',
-        last_name: username === 'manager_sarah' ? 'Connor' : username === 'eng_john' ? 'Doe' : 'User',
-        role_id: username === 'manager_sarah' ? 3 : username === 'eng_john' ? 2 : 1,
-        role_name: username === 'manager_sarah' ? 'Manager' : username === 'eng_john' ? 'Engineer' : 'Admin',
-        department: 'Engineering'
+        first_name: username === 'manager_sarah' ? 'Sarah' : username === 'eng_john' ? 'John' : username === 'viewer_tom' ? 'Tom' : 'Admin',
+        last_name: username === 'manager_sarah' ? 'Connor' : username === 'eng_john' ? 'Doe' : username === 'viewer_tom' ? 'Hanks' : 'User',
+        role_id: username === 'manager_sarah' ? 3 : username === 'eng_john' ? 2 : username === 'viewer_tom' ? 4 : 1,
+        role_name: username === 'manager_sarah' ? 'Manager' : username === 'eng_john' ? 'Engineer' : username === 'viewer_tom' ? 'Viewer' : 'Admin',
+        department: username === 'manager_sarah' ? 'Management' : username === 'eng_john' ? 'Engineering' : username === 'viewer_tom' ? 'Quality Assurance' : 'IT Administration'
       };
       localStorage.setItem('mini_plm_token', 'demo_token');
+      localStorage.setItem('mini_plm_user', JSON.stringify(demoUser));
       setToken('demo_token');
       setUser(demoUser);
       return demoUser;
@@ -66,12 +84,14 @@ export function AuthProvider({ children }) {
 
   const logout = () => {
     localStorage.removeItem('mini_plm_token');
+    localStorage.removeItem('mini_plm_user');
     setToken(null);
     setUser(null);
   };
 
   const updateProfile = (updatedUser) => {
     setUser(updatedUser);
+    localStorage.setItem('mini_plm_user', JSON.stringify(updatedUser));
   };
 
   return (
