@@ -4,7 +4,7 @@ const git = require('./backend/node_modules/isomorphic-git');
 const http = require('./backend/node_modules/isomorphic-git/http/node');
 
 const projectDir = path.join(__dirname);
-const remoteUrl = 'https://github.com/dinarohithkumar25-code/MINIPLMproject.git';
+const remoteUrl = 'https://github.com/dinarohithkumar25-code/new-mini-plm.git';
 
 async function pushToGithub() {
   console.log('🚀 Initializing Git repository...');
