@@ -2,53 +2,54 @@ const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
 const fs = require('fs');
 
-const dbPath = path.join(__dirname, '../../mini_plm.db');
+const isVercel = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const origDbPath = path.join(__dirname, '../../../backend/mini_plm.db');
+const fallbackDbPath = path.join(__dirname, '../../mini_plm.db');
+
+let sourceDbPath = fs.existsSync(origDbPath) ? origDbPath : fallbackDbPath;
+let dbPath = sourceDbPath;
+
+if (isVercel) {
+  const tmpDbPath = path.join('/tmp', 'mini_plm.db');
+  try {
+    if (!fs.existsSync(tmpDbPath)) {
+      if (fs.existsSync(sourceDbPath)) {
+        fs.copyFileSync(sourceDbPath, tmpDbPath);
+        console.log('✅ Copied mini_plm.db to /tmp for Vercel Serverless environment');
+      }
+    }
+    dbPath = tmpDbPath;
+  } catch (e) {
+    console.error('Failed to copy db to /tmp:', e);
+  }
+}
+
 const schemaPath = path.join(__dirname, '../database/schema.sql');
 
-const rawDb = new sqlite3.Database(dbPath);
+const rawDb = new sqlite3.Database(dbPath, (err) => {
+  if (err) {
+    console.error('Failed to open SQLite database:', err);
+  }
+});
 
 // Enable Foreign Keys
 rawDb.run('PRAGMA foreign_keys = ON');
 
-// Initialize Schema synchronously or on startup
+// Initialize Schema if required
 function initDatabase() {
-  const schemaSql = fs.readFileSync(schemaPath, 'utf8');
-  rawDb.exec(schemaSql, (err) => {
-    if (err) console.error('Database schema initialization error:', err);
-  });
+  if (fs.existsSync(schemaPath)) {
+    const schemaSql = fs.readFileSync(schemaPath, 'utf8');
+    rawDb.exec(schemaSql, (err) => {
+      if (err && !err.message.includes('already exists')) {
+        console.error('Database schema initialization error:', err);
+      }
+    });
+  }
 }
 
 initDatabase();
 
-// Clean Synchronous-like Database Interface Wrapper around sqlite3
-class StatementWrapper {
-  constructor(db, sql) {
-    this.db = db;
-    this.sql = sql;
-  }
-
-  get(...params) {
-    let result;
-    let error;
-    let done = false;
-
-    // Use de-async pattern or Promise-deasync for sync interface, or execute via callback
-    this.db.get(this.sql, params, (err, row) => {
-      if (err) error = err;
-      result = row;
-      done = true;
-    });
-
-    const start = Date.now();
-    while (!done && Date.now() - start < 2000) {
-      require('deasync')?.runLoopOnce() || null;
-    }
-    if (error) throw error;
-    return result;
-  }
-}
-
-// Simple direct async-promisified db wrapper or clean methods:
+// Clean Database Interface Wrapper
 const db = {
   raw: rawDb,
   exec: (sql) => {

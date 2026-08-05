@@ -8,11 +8,9 @@ frontend/dist/
 frontend/dist-ssr/
 *.local
 
-# Environment & database runtime files
+# Environment
 .env
 backend/.env
-*.sqlite
-*.db
 
 # Logs
 *.log
