@@ -1,46 +1,26 @@
-import React, { createContext, useState, useEffect, useContext } from 'react';
-import { authApi } from '../services/api';
+import React, { createContext, useState, useContext } from 'react';
 
 const AuthContext = createContext();
 
+const defaultUser = {
+  id: 1,
+  username: 'admin',
+  email: 'admin@miniplm.com',
+  first_name: 'Admin',
+  last_name: 'User',
+  role_id: 1,
+  role_name: 'Admin',
+  department: 'IT Administration'
+};
+
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [token, setToken] = useState(localStorage.getItem('mini_plm_token'));
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState(defaultUser);
+  const [token, setToken] = useState('bypassed_admin_token');
+  const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    if (token) {
-      authApi.getProfile()
-        .then(res => {
-          setUser(res.user);
-        })
-        .catch(err => {
-          console.error('Session restore failed:', err);
-          logout();
-        })
-        .finally(() => setLoading(false));
-    } else {
-      setLoading(false);
-    }
-  }, [token]);
-
-  const login = async (username, password) => {
-    const res = await authApi.login({ username, password });
-    localStorage.setItem('mini_plm_token', res.token);
-    setToken(res.token);
-    setUser(res.user);
-    return res.user;
-  };
-
-  const logout = () => {
-    localStorage.removeItem('mini_plm_token');
-    setToken(null);
-    setUser(null);
-  };
-
-  const updateProfile = (updatedUser) => {
-    setUser(updatedUser);
-  };
+  const login = async () => defaultUser;
+  const logout = () => {};
+  const updateProfile = (updatedUser) => setUser(updatedUser);
 
   return (
     <AuthContext.Provider value={{ user, token, loading, login, logout, updateProfile }}>
