@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { Boxes, Lock, User, Mail, Shield, AlertCircle } from 'lucide-react';
+import { Boxes, Lock, User, Mail, Shield, AlertCircle, Key } from 'lucide-react';
 
 export default function Login() {
   const { login } = useAuth();
@@ -8,8 +8,8 @@ export default function Login() {
   const [isForgot, setIsForgot] = useState(false);
 
   const [formData, setFormData] = useState({
-    username: '',
-    password: '',
+    username: 'admin',
+    password: 'Password123!',
     email: '',
     first_name: '',
     last_name: '',
@@ -23,6 +23,14 @@ export default function Login() {
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
+
+  const fillQuickCredentials = (userToFill) => {
+    setFormData({
+      ...formData,
+      username: userToFill,
+      password: 'Password123!'
+    });
   };
 
   const handleSubmit = async (e) => {
@@ -248,11 +256,42 @@ export default function Login() {
           )}
         </div>
 
-        {/* Demo Credentials Helper */}
-        <div className="mt-6 p-3 bg-slate-950/60 border border-slate-800/80 rounded-xl text-[11px] text-slate-400 space-y-1">
-          <p className="font-semibold text-slate-300">🔑 Sample Credentials (Password: Password123!):</p>
-          <p><span className="text-sky-400 font-mono">admin</span> (Admin) • <span className="text-sky-400 font-mono">manager_sarah</span> (Manager)</p>
-          <p><span className="text-sky-400 font-mono">eng_john</span> (Engineer) • <span className="text-sky-400 font-mono">viewer_tom</span> (Viewer)</p>
+        {/* Demo Credentials Quick Fill Helper */}
+        <div className="mt-6 p-3 bg-slate-950/80 border border-slate-800 rounded-xl text-[11px] text-slate-400 space-y-2">
+          <div className="flex items-center gap-1.5 text-slate-200 font-semibold">
+            <Key className="w-3.5 h-3.5 text-amber-400" />
+            <span>Click to auto-fill credentials (Password: Password123!)</span>
+          </div>
+          <div className="grid grid-cols-2 gap-1.5 pt-1">
+            <button
+              type="button"
+              onClick={() => fillQuickCredentials('admin')}
+              className="px-2 py-1.5 bg-sky-950/80 hover:bg-sky-900 text-sky-300 font-mono text-left rounded border border-sky-800/60 text-[11px] transition"
+            >
+              👤 admin (Admin)
+            </button>
+            <button
+              type="button"
+              onClick={() => fillQuickCredentials('manager_sarah')}
+              className="px-2 py-1.5 bg-purple-950/80 hover:bg-purple-900 text-purple-300 font-mono text-left rounded border border-purple-800/60 text-[11px] transition"
+            >
+              👤 manager_sarah (Manager)
+            </button>
+            <button
+              type="button"
+              onClick={() => fillQuickCredentials('eng_john')}
+              className="px-2 py-1.5 bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 font-mono text-left rounded border border-emerald-800/60 text-[11px] transition"
+            >
+              👤 eng_john (Engineer)
+            </button>
+            <button
+              type="button"
+              onClick={() => fillQuickCredentials('viewer_tom')}
+              className="px-2 py-1.5 bg-slate-800/80 hover:bg-slate-700 text-slate-300 font-mono text-left rounded border border-slate-700 text-[11px] transition"
+            >
+              👤 viewer_tom (Viewer)
+            </button>
+          </div>
         </div>
       </div>
     </div>
